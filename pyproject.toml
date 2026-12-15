@@ -1,0 +1,37 @@
+[project]
+name = "agentic-rl-notes"
+version = "0.1.0"
+description = "Agentic-RL 学习打卡笔记"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "datasets>=5.0.0",
+    "httpx>=0.28.1",
+    "math-verify>=0.9.0",
+    "matplotlib>=3.11.0",
+    "modelscope>=1.38.1",
+    "numpy>=2.5.1",
+    "openai>=2.44.0",
+    "python-dotenv>=1.2.2",
+    "pytrio==0.2.11",
+    "swanlab==0.10.4",
+    "torch>=2.9.1",
+    "torchvision>=0.27.1",
+    "tqdm>=4.68.3",
+]
+
+[project.optional-dependencies]
+alfworld = [
+    "alfworld==0.4.2",
+    "spacy==3.8.13",
+]
+
+[tool.uv.sources]
+# 本项目本地只做数据与张量处理；训练和采样由远程 PyTRIO 服务执行。
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
