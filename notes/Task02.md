@@ -2,7 +2,7 @@
 
 2026-12-15 · [Agentic-RL Lab 课程](https://github.com/datawhalechina/agentic-rl-lab)
 
-![三种 RL loss 的卡通解释](images/loss-functions/rl_losses_cartoon_cover.png)
+![三种 RL loss 的卡通解释](../images/rl_losses_cartoon_cover.png)
 
 ## 我的困惑
 
