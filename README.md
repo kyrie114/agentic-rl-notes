@@ -8,17 +8,16 @@ Agentic-RL 学习打卡记录：从零开始复现前沿 LLM 强化学习算法�
 
 | 任务 | 笔记 | 实践代码 | 状态 |
 | --- | --- | --- | --- |
-| Task 1 | [环境配置与基础概念](notes/Task01.md) | 见笔记内命令 | ✅ 已完成 |
-| Task 2 | [Loss Functions](notes/Task02.md) | 见笔记内公式与代码 | ✅ 已完成 |
+| Task 1 | [环境配置与基础概念](Task01.md) | 见笔记内命令 | ✅ 已完成 |
+| Task 2 | [Loss Functions](Task02.md) | 见笔记内公式与代码 | ✅ 已完成 |
 
 ## 仓库结构
 
 ```
 .
 ├── README.md          # 本文件：进度表
-├── notes/             # 每课一篇打卡笔记
-│   ├── Task01.md
-│   └── Task02.md
+├── Task01.md         # 每课一篇打卡笔记
+├── Task02.md
 ├── images/            # 笔记截图（git 忽略，不入库）
 ├── code/             # 每课的实践代码（git 忽略，不入库）
 ├── pyproject.toml    # 项目依赖
@@ -28,7 +27,7 @@ Agentic-RL 学习打卡记录：从零开始复现前沿 LLM 强化学习算法�
 
 ## 运行示例
 
-先装依赖并登录（见 [Task 1 笔记](notes/Task01.md)），在已激活 `.venv` 的终端从仓库根目录执行：
+先装依赖并登录（见 [Task 1 笔记](Task01.md)），在已激活 `.venv` 的终端从仓库根目录执行：
 
 ```bash
 uv sync
