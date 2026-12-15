@@ -1,138 +1,89 @@
-# Task 1｜环境配置与基础概念
+# Task 1｜环境配置踩坑记录
 
 2026-12-15 · [Agentic-RL Lab 课程](https://github.com/datawhalechina/agentic-rl-lab)
 
+> 这篇只记我装环境、跑命令时踩的坑和解决办法，教程正文不搬。
+
 ## 实验环境
 
-- 全程不需要 GPU：训练和采样跑在 PyTRIO 云端 GPU 上，本地只负责数据、reward 和训练循环，一台能联网的笔记本就够。
-- Python 3.13（项目内 `.venv`，uv 管理），pytrio 0.2.11，swanlab 0.10.4。
-- 本地 torch 是 CPU 版（`pyproject.toml` 指定 `pytorch-cpu` 源），不要装 CUDA 版。
+- 全程不需要 GPU：训练和采样跑在 PyTRIO 云端，本地只负责数据、reward 和训练循环。
+- Python 3.13（`.venv`，uv 管理），pytrio 0.2.11，swanlab 0.10.4。
+- 本地 torch 是 CPU 版（`pyproject.toml` 指定 `pytorch-cpu` 源），**不要装 CUDA 版**。
 
-## 谁在干什么
+## 坑 1：torch 装成 CUDA 版，白占几个 G
 
-| 组件 | 跑在哪 | 负责什么 |
-| --- | --- | --- |
-| PyTRIO（`pytrio==0.2.11`） | 云端 | 前向、反向、优化器更新、采样、权重保存 |
-| SwanLab（`swanlab==0.10.4`） | 云端 + 本地日志 | 指标曲线、超参数、终端输出 |
-| 本仓库的代码 | 本地 | 数据集、tokenizer、reward、训练循环，把上面两家串起来 |
+`pyproject.toml` 里指定了 `pytorch-cpu` 源，装依赖时 torch 只走 CPU 版。
 
-torch 只在写自定义损失函数时才用得上：内置 loss（`cross_entropy`、`importance_sampling`、`ppo`）全程在云端算；走 `forward_backward_custom`（cispo、DAPO、GSPO 等）时 loss 在本地跑 autograd，才需要本地 torch。
+如果手动 `pip install torch` 装成了 CUDA 版，几个 G 白下，而且本地根本用不上——内置 loss 全在云端算，只有写自定义 loss（`forward_backward_custom`）时本地 torch 才参与 autograd。
 
-## 我是怎么安装的
+**解决**：统一用 `uv sync`，别手动装 torch。
 
-装 uv（装过跳过），然后同步依赖：
+## 坑 2：`trio` / `swanlab` 命令报 command not found
 
-```bash
-# macOS / Linux
-curl -LsSf https://astral.sh/uv/install.sh | sh
-# Windows（PowerShell）
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-```
+这两个可执行文件在 `.venv` 里，系统终端直接敲找不到。
+
+**解决**：先激活虚拟环境，或者所有命令加 `uv run` 前缀：
 
 ```bash
-git clone https://github.com/datawhalechina/agentic-rl-lab.git
-cd agentic-rl-lab
-uv sync
+source .venv/bin/activate    # macOS / Linux
+# 或
+uv run trio login
 ```
 
-`uv sync` 按 `uv.lock` 创建 `.venv` 并装好全部依赖。本地 Python 低于 3.13 时 uv 会自动下载合适的版本。
+## 坑 3：`uv sync` 慢 / GSM8K 下载超时
 
-验证版本：
+**解决**：
+
+```bash
+# uv sync 慢：换镜像
+uv sync --default-index https://mirrors.cernet.edu.cn/pypi/web/simple
+# GSM8K 下载超时：HF 镜像
+export HF_ENDPOINT=https://hf-mirror.com
+```
+
+## 坑 4：PyTRIO 登录命令是 `trio` 不是 `pytrio`
+
+装的是 `pytrio` 包，但登录命令叫 `trio`。敲 `pytrio login` 会报找不到。
+
+**解决**：`uv run trio login`。粘贴 API Key 时屏幕不回显，不是卡了，粘完直接回车。
+
+## 坑 5：SwanLab 登录 key 在哪拿
+
+登录命令会打印 key 的获取地址，但容易漏看。
+
+**解决**：直接去 [swanlab.cn 个人设置页](https://swanlab.cn/space/~/settings#development) 复制 API Key，然后：
+
+```bash
+uv run swanlab login
+uv run swanlab verify   # 检查凭据
+```
+
+上传失败或模式意外回退时，先 `uv run swanlab ping` 查网络。
+
+## 启动训练踩的坑
+
+第一次跑训练命令：
+
+```bash
+uv run python experiments/grpo/01-demo-sync.py \
+    --steps 10 \
+    --batch-size 4 \
+    --group-size 8 \
+    --max-tokens 512 \
+    --loss-fn importance_sampling \
+    --swanlab-mode online
+```
+
+**坑**：训练命令写成多行时，bash 里换行用 `\`，但 PowerShell 里要用反引号 `` ` ``，直接抄多行命令会报错。
+
+**解决**：命令写成一行，在 PowerShell、CMD 和 bash 里都能直接粘贴。
+
+## 验证环境装好了
 
 ```bash
 uv run python -c "from importlib.metadata import version; print(version('pytrio'), version('swanlab'))"
 # 输出 0.2.11 0.10.4 即成功
-```
 
-命令都加 `uv run` 前缀，或先激活虚拟环境：
-
-```bash
-# macOS / Linux
-source .venv/bin/activate
-# Windows Git Bash
-source .venv/Scripts/activate
-```
-
-`trio`、`swanlab` 可执行文件在 `.venv` 里，系统终端直接敲会报 command not found。
-
-网络不顺畅时：
-
-```bash
-# uv sync 慢
-uv sync --default-index https://mirrors.cernet.edu.cn/pypi/web/simple
-# GSM8K 下载超时
-export HF_ENDPOINT=https://hf-mirror.com
-```
-
-## PyTRIO：注册、登录、验证
-
-PyTRIO 是远程后训练服务，思路接近 Tinker 的 Train API。
-
-1. 官网 [pytrio.com](https://pytrio.com) 邮箱注册（免费），控制台复制 API Key。
-2. 登录：
-
-```bash
-uv run trio login
-```
-
-粘贴 key 时屏幕不回显，正常，粘完回车。成功：
-
-```text
-trio: Login successfully. Hi, <your username>!
-```
-
-命令是 `trio`，不是 `pytrio`。凭据保存在本地，之后不用再登录。
-
-验证连接（几乎不消耗额度）：
-
-```bash
 uv run python -c "import pytrio as trio; print(*trio.ServiceClient().get_supported_models(), sep='\n')"
+# 能打印出 Qwen/Qwen3.5-4B 一类的模型清单就说明 PyTRIO 通了
 ```
-
-能打印出 `Qwen/Qwen3.5-4B` 一类的模型清单就说明通了。
-
-## SwanLab：注册、登录、选模式
-
-SwanLab 负责实验记录：reward/loss 曲线、超参数、终端输出。国内服务，不用翻墙。
-
-1. [swanlab.cn](https://swanlab.cn) 注册，个人设置页复制 API Key。
-2. 登录并检查：
-
-```bash
-uv run swanlab login
-uv run swanlab verify
-```
-
-`swanlab.init(mode=...)` 四种模式：
-
-| 模式 | 数据去向 | 什么时候用 |
-| --- | --- | --- |
-| `online` | 本地 + 云端 | 默认，需要登录 |
-| `local` | 仅本地，用 `swanlab watch` 看 | 不想注册账号 |
-| `offline` | 仅本地，之后可 `swanlab sync` 补传 | 机器暂时没网 |
-| `disabled` | 不记录 | 纯跑训练，不看曲线 |
-
-组队学习建议直接用 `online`：作业评审要训练记录链接。
-
-## 基础概念：读懂代码的最小词汇表
-
-- **SFT 与 RL**：SFT 给标准答案按 cross_entropy 学；RL 让模型自己作答用 reward 打分。
-- **policy、rollout、on-policy**：policy 是当前训练的权重；从 prompt 生成一次回答叫一条 rollout；on-policy 指训练数据由当前权重采样而来。
-- **reward**：给一条回答打的分。GSM8K 是 0/1（boxed 答案是否匹配）。
-- **advantage 与组**：GRPO 对同一题采 `group_size` 个回答，advantage = reward - 组内平均 reward。整组全对或全错时 advantage 全 0，这组白采（degenerate group）。
-- **old logprobs 与重要性比率**：同一 token 在新旧 policy 下的概率之比。RL loss 基本都在对这个比率乘 advantage 做文章，直觉见 [Task 2](Task02.md)。
-- **LoRA 与权重**：不动 base model，只训低秩适配器（rank 32）。`save_weights_for_sampler` 存给采样评测，`save_state` 存完整 checkpoint 续训。权重地址是 `trio://` 形式。
-- **OPD**：信号不是 reward，teacher 对 student 回答逐 token 算 logprobs，用 reverse KL 当 advantage。
-- **多轮与 observation mask**：工具返回的内容拼进上下文但不参与 loss，体现为这些 token 的 logprobs 和 advantages 填 0。
-
-## 附：命令速查
-
-```bash
-uv sync                                                            # 装 / 恢复依赖
-uv run trio login                                                  # PyTRIO 登录
-uv run swanlab login                                               # SwanLab 登录
-uv run swanlab verify                                              # 检查 SwanLab 凭据
-uv run swanlab watch experiments/grpo/swanlog                      # 看本地日志
-```
-
-训练命令写成一行，是为了在 PowerShell、CMD 和 bash 里都能直接粘贴。
