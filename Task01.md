@@ -2,8 +2,6 @@
 
 2026-12-15 · [Agentic-RL Lab 课程](https://github.com/datawhalechina/agentic-rl-lab)
 
-> 这篇只记我实际踩到的坑，教程正文不搬。
-
 ## 坑：启动训练报余额不足
 
 跑 `experiments/grpo/01-demo-sync.py` 启动训练，数据加载和 GSM8K 预处理都正常，但创建训练任务时报错：
