@@ -9,7 +9,6 @@ Agentic-RL 学习打卡记录：从零开始复现前沿 LLM 强化学习算法�
 | 任务 | 笔记 | 实践代码 | 状态 |
 | --- | --- | --- | --- |
 | Task 1 | [环境配置与基础概念](Task01.md) | 见笔记内命令 | ✅ 已完成 |
-| Task 2 | [Loss Functions](Task02.md) | 见笔记内公式与代码 | ✅ 已完成 |
 
 ## 仓库结构
 
@@ -17,9 +16,7 @@ Agentic-RL 学习打卡记录：从零开始复现前沿 LLM 强化学习算法�
 .
 ├── README.md          # 本文件：进度表
 ├── Task01.md         # 每课一篇打卡笔记
-├── Task02.md
-├── images/            # 笔记截图（git 忽略，不入库）
-├── code/             # 每课的实践代码（git 忽略，不入库）
+├── images/            # 笔记截图
 ├── pyproject.toml    # 项目依赖
 ├── .python-version     # Python 版本（3.13）
 └── .venv/             # 项目虚拟环境（git 忽略）
