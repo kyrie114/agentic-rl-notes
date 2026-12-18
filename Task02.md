@@ -150,7 +150,7 @@ PPO 解决的是另一个问题：如果 ratio 太大，模型可能一次更新
 - `A(x)`：advantage
 - 负号：优化器最小化 loss
 
-核心直觉：比如一个 token 的 advantage 很高，ratio 已经到了 `1.8`，说明当前模型已经比采样时更喜欢它很多。PPO 不会继续按 `1.8` 的力度推，而是把它限制到比如 `1.2`。**可以学习，但别一步冲太远。**
+核心直觉：比如一个 token 的 advantage 很高，ratio 已经到了 `1.8`，说明当前模型已经比采样时更喜欢它很多。PPO 不会继续按 `1.8` 的力度推，而是把它限制到比如 `1.2`。**可以学习，但别一步冲太远，通过限制 ratio 的有效优化范围，避免策略一次更新得太激进。。**
 
 注意 `min` 不是随便取小，而是在做保守更新：取两者中更保守（更新力度更小）的那个，防止策略更新过猛。
 
@@ -174,15 +174,7 @@ CISPO 和 PPO 的区别更细一点：
 
 最关键的是 `detach`：clipped ratio 不走梯度，只当固定权重。所以 CISPO 可以理解成：**给每个 token 的学习力度加一个上限，但不直接把某些 token 的梯度剪没。** 真正被优化的是 `target_logprob`。
 
-### 一句话比较
-
-| Loss | 人话比喻 | 核心动作 | 最容易误解的点 |
-|---|---|---|---|
-| Importance Sampling | 按功劳发奖金 | `ratio * advantage` | loss 可能为负，这是因为代码在最小化负目标 |
-| PPO | 奖金有预算上限 | `min(unclipped, clipped)` | `min` 不是随便取小，而是在做保守更新 |
-| CISPO | 给学习力度挂固定砝码 | `detach(clipped_ratio) * logprob * advantage` | `.detach()` 后 ratio 不走梯度，主要是 `logprob` 在被优化 |
-
-更短的总结：
+### 总结：
 
 ```text
 IS:    有用就提高概率，没用就降低概率；ratio 负责修正采样偏差。
@@ -190,7 +182,7 @@ PPO:   还是这么做，但 ratio 不能太离谱，防止策略更新过猛。
 CISPO: ratio 也会被 clip，但 clip 后只当固定权重，真正优化 logprob。
 ```
 
-### 一句话总结
+### 常见的概念
 
 ```
 advantage:           定方向（推还是压）
