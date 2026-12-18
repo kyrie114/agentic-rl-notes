@@ -8,7 +8,9 @@ Agentic-RL 学习打卡记录：从零开始复现前沿 LLM 强化学习算法�
 
 | 任务 | 笔记 | 实践代码 | 状态 |
 | --- | --- | --- | --- |
-| Task 1 | [环境配置与基础概念](Task01.md) | 见笔记内命令 | ✅ 已完成 |
+| Task 1 | [启动训练踩坑](Task01.md) | 见笔记内命令 | ✅ 已完成 |
+| Task 2 | [损失函数篇](Task02.md) | 见笔记内公式 | ✅ 已完成 |
+| Task 3 | [本地跑 GRPO（RTX 5080）](Task03.md) | experiments/local-grpo/train.py | ✅ 已完成 |
 
 ## 仓库结构
 
