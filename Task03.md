@@ -56,6 +56,8 @@ if metrics["train_tokens"] == 0:
 
 10 step（batch-size 4、group-size 4、max-tokens 512、importance_sampling）：
 
+![本地 GRPO 训练输出](images/local-grpo-training.png)
+
 | Step | 平均 reward | loss | 退化组 | 说明 |
 | --- | --- | --- | --- | --- |
 | 1 | 1.000 | — | 16/16 | 全对无信号，跳过 |
