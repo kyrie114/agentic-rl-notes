@@ -35,3 +35,6 @@ eval_results/
 
 # Agent config (do not commit)
 .atomcode/
+
+# Practice code (kept locally, not committed)
+code/
