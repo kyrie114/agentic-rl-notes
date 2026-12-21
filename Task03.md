@@ -62,6 +62,48 @@ if metrics["train_tokens"] == 0:
 
 ![本地 GRPO 训练输出](images/local-grpo-training.png)
 
+完整训练日志（终端原文）：
+
+```text
+本地 GRPO 训练 · Qwen3.5-4B · RTX 5080 · 10 steps
+
+Trainable params: 42,467,328
+Loaded 7473 GSM8K training examples
+
+=== Step 1/10 ===
+  batch mean reward: 1.000 (16 completions)
+  全退化 batch（16 组全部无相对信号），跳过本步更新
+=== Step 2/10 ===
+  batch mean reward: 0.938 (16 completions)
+  loss: -8.8029  train_tokens: 2048  clip_fraction: 0.000  degenerate: 12/16
+=== Step 3/10 ===
+  batch mean reward: 0.750 (16 completions)
+  loss: -5.6040  train_tokens: 6144  clip_fraction: 0.000  degenerate: 4/16
+=== Step 4/10 ===
+  batch mean reward: 0.625 (16 completions)
+  loss: 0.8635  train_tokens: 2048  clip_fraction: 0.000  degenerate: 12/16
+=== Step 5/10 ===
+  batch mean reward: 0.875 (16 completions)
+  loss: -0.4899  train_tokens: 1272  clip_fraction: 0.000  degenerate: 12/16
+=== Step 6/10 ===
+  batch mean reward: 0.938 (16 completions)
+  loss: -0.8803  train_tokens: 1112  clip_fraction: 0.000  degenerate: 12/16
+=== Step 7/10 ===
+  batch mean reward: 0.938 (16 completions)
+  loss: 0.2821  train_tokens: 2048  clip_fraction: 0.000  degenerate: 12/16
+=== Step 8/10 ===
+  batch mean reward: 0.875 (16 completions)
+  loss: 0.8415  train_tokens: 4096  clip_fraction: 0.000  degenerate: 8/16
+=== Step 9/10 ===
+  batch mean reward: 0.875 (16 completions)
+  loss: 2.3723  train_tokens: 2048  clip_fraction: 0.000  degenerate: 12/16
+=== Step 10/10 ===
+  batch mean reward: 0.875 (16 completions)
+  loss: 0.4171  train_tokens: 2048  clip_fraction: 0.000  degenerate: 12/16
+
+Saved LoRA weights to experiments/local-grpo/lora-weights
+```
+
 | Step | 平均 reward | loss | 退化组 | 说明 |
 | --- | --- | --- | --- | --- |
 | 1 | 1.000 | — | 16/16 | 全对无信号，跳过 |
@@ -98,30 +140,3 @@ uv pip install --python .venv-local/bin/python transformers peft accelerate data
 ```
 
 换 loss 只需改 `--loss-fn ppo` 或 `--loss-fn cispo`，其他参数不动，就能对比三种 loss 的行为差异。
-
-## 打卡记录（2026-12-21）
-
-发布至社交媒体，配训练日志截图（`images/local-grpo-training.png`）：
-
-```text
-【Agentic-RL 学习打卡 · Day 3】单卡 RTX 5080 跑通 GRPO 🎉
-
-不租云 GPU、不用训推一体，在自己的 5080 16GB 上把 GRPO 完整复现了一遍：
-
-· 模型：Qwen3.5-4B + LoRA（rank 32，可训练参数仅 42M，bf16 加载约 10GB 显存）
-· 数据：GSM8K 数学题，0/1 规则奖励（解析最后一个 \boxed{} 与标准答案比对）
-· 算法：组内相对优势（advantage = reward − 组均值）+ importance_sampling loss
-· 规模：10 steps，batch 4 题 × 每题 4 条采样，显存占用 15.9GB / GPU 97%
-
-两个真实踩坑：
-1）Step 1 的 16 组回答全部答对 → 组内平均也是 1 → 所有 advantage = 0 →
-   loss 不连计算图，backward() 直接报错。解法：全退化 batch 跳过本步更新。
-2）后面大部分 step 仍有 12/16 退化组——小模型 + 短训练下有效信号很稀疏，
-   这正好印证了 DAPO 论文里 Dynamic Sampling 想解决的问题。
-
-最大感受：GRPO 核心代码只有几百行——采样 → 打分 → 组内比较 → 更新，
-不需要 8 卡机器，算法本身没那么神秘。10 步太短 reward 还在 0.6~0.9 波动，
-下一步打算拉长训练看收敛。
-
-笔记仓库：kyrie114/agentic-rl-notes
-```
