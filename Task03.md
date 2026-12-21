@@ -1,5 +1,4 @@
-# Task 3｜本地跑 GRPO（RTX 5080，不用 PyTRIO 云端）
-
+# Task 3｜本地跑 GRPO
 2026-12-18 · [Agentic-RL Lab 课程](https://github.com/datawhalechina/agentic-rl-lab)
 
 代码在 [code/local-grpo/train.py](code/local-grpo/train.py)（本地保留，不入库）。
@@ -94,3 +93,27 @@ uv pip install --python .venv-local/bin/python transformers peft accelerate data
 ```
 
 换 loss 只需改 `--loss-fn ppo` 或 `--loss-fn cispo`，其他参数不动，就能对比三种 loss 的行为差异。
+
+## 打卡记录（2026-12-21）
+
+发布至社交媒体，配训练日志截图（`images/local-grpo-training.png`）：
+
+```text
+【Agentic-RL 学习打卡 · Day 3】本地跑通 GRPO 🎉
+
+不租云 GPU，在 RTX 5080 16GB 上把 GRPO 完整复现了一遍：
+
+· 模型：Qwen3.5-4B + LoRA（rank 32，可训练参数仅 42M）
+· 数据：GSM8K 数学题，0/1 规则奖励（\boxed{} 答案匹配）
+· 算法：组内相对优势（advantage = reward - 组均值）+ importance_sampling loss
+· 训练：10 steps，batch mean reward 从 0.625 → 0.875
+
+踩坑记录：第 1 步 16 组全部退化（全对或全错、无相对信号），正确跳过更新；
+后面大部分组仍是 degenerate 12/16——小模型 + 短训练下 GRPO 的有效信号很稀疏，
+这正好印证了 DAPO 论文里 Dynamic Sampling 想解决的问题。
+
+最大的感受：GRPO 核心代码其实只有几百行，采样→打分→组内比较→更新，
+不需要训推一体、不需要 8 卡机器。算法本身没那么神秘。
+
+笔记仓库：kyrie114/agentic-rl-notes
+```
