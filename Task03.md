@@ -5,12 +5,17 @@
 
 ## GRPO 是什么
 
-GRPO（Group Relative Policy Optimization）是 DeepSeekMath 提出的 RL 算法，核心是**用组内相对比较代替 value model**：
+GRPO（Group Relative Policy Optimization）是 DeepSeekMath 提出的 RL 算法，核心是**用组内相对比较代替 value model**。
 
-1. 对同一道题采样一组（`group_size` 条）回答；
-2. 每条回答按规则打分（GSM8K 是 0/1：boxed 答案对 = 1，错 = 0）；
-3. 每条回答的 advantage = 自己的 reward − 组内平均 reward；
-4. 用 advantage 加重要性采样比率更新 policy。
+为什么要提出 GRPO？一句话：PPO 好用，但太重。PPO 是 actor-critic 方法，除了 policy model 还要训一个 value model 估计 baseline；对 LLM 来说 value model 往往也很大，显存和计算都上去了。而且数学题经常只有最后答案能打分，让 value model 给每个 token 都估准并不自然。
+
+GRPO 的思路很直接：
+
+1. 对同一个问题，采样一组回答；
+2. 给每个回答打 reward；
+3. 不再额外训练 value model，用这一组回答的平均 reward 当 baseline；
+4. 比组内平均分高的回答 advantage 为正，低的为负；
+5. 用这个 advantage 更新 policy。
 
 相比 PPO 不用额外训 value model，显存和工程复杂度都低很多，这是它流行的原因。
 
@@ -99,21 +104,24 @@ uv pip install --python .venv-local/bin/python transformers peft accelerate data
 发布至社交媒体，配训练日志截图（`images/local-grpo-training.png`）：
 
 ```text
-【Agentic-RL 学习打卡 · Day 3】本地跑通 GRPO 🎉
+【Agentic-RL 学习打卡 · Day 3】单卡 RTX 5080 跑通 GRPO 🎉
 
-不租云 GPU，在 RTX 5080 16GB 上把 GRPO 完整复现了一遍：
+不租云 GPU、不用训推一体，在自己的 5080 16GB 上把 GRPO 完整复现了一遍：
 
-· 模型：Qwen3.5-4B + LoRA（rank 32，可训练参数仅 42M）
-· 数据：GSM8K 数学题，0/1 规则奖励（\boxed{} 答案匹配）
-· 算法：组内相对优势（advantage = reward - 组均值）+ importance_sampling loss
-· 训练：10 steps，batch mean reward 从 0.625 → 0.875
+· 模型：Qwen3.5-4B + LoRA（rank 32，可训练参数仅 42M，bf16 加载约 10GB 显存）
+· 数据：GSM8K 数学题，0/1 规则奖励（解析最后一个 \boxed{} 与标准答案比对）
+· 算法：组内相对优势（advantage = reward − 组均值）+ importance_sampling loss
+· 规模：10 steps，batch 4 题 × 每题 4 条采样，显存占用 15.9GB / GPU 97%
 
-踩坑记录：第 1 步 16 组全部退化（全对或全错、无相对信号），正确跳过更新；
-后面大部分组仍是 degenerate 12/16——小模型 + 短训练下 GRPO 的有效信号很稀疏，
-这正好印证了 DAPO 论文里 Dynamic Sampling 想解决的问题。
+两个真实踩坑：
+1）Step 1 的 16 组回答全部答对 → 组内平均也是 1 → 所有 advantage = 0 →
+   loss 不连计算图，backward() 直接报错。解法：全退化 batch 跳过本步更新。
+2）后面大部分 step 仍有 12/16 退化组——小模型 + 短训练下有效信号很稀疏，
+   这正好印证了 DAPO 论文里 Dynamic Sampling 想解决的问题。
 
-最大的感受：GRPO 核心代码其实只有几百行，采样→打分→组内比较→更新，
-不需要训推一体、不需要 8 卡机器。算法本身没那么神秘。
+最大感受：GRPO 核心代码只有几百行——采样 → 打分 → 组内比较 → 更新，
+不需要 8 卡机器，算法本身没那么神秘。10 步太短 reward 还在 0.6~0.9 波动，
+下一步打算拉长训练看收敛。
 
 笔记仓库：kyrie114/agentic-rl-notes
 ```
