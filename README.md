@@ -12,6 +12,7 @@ Agentic-RL 学习打卡记录：从零开始复现前沿 LLM 强化学习算法�
 | Task 2 | [损失函数篇](Task02.md) | 见笔记内公式 | ✅ 已完成 |
 | Task 3 | [本地跑 GRPO（RTX 5080）](Task03.md) | experiments/local-grpo/train.py | ✅ 已完成 |
 | Task 4 | [Vision GRPO：看图做几何题](Task04.md) | experiments/local-vision-grpo/train.py | ✅ 已完成 |
+| Task 5 | [General OPD：训练实战与对比分析](Task05.md) | experiments/general-opd/01-demo-sync.py | ✅ 已完成 |
 
 ## 仓库结构
 
