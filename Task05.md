@@ -264,6 +264,56 @@ uv run python experiments/general-opd/02-demo-async.py \
 4. **采样分布**：`temperature`/`top_p`/`top_k` 决定 student 访问哪些轨迹；过于保守多样性不足，过于随机方差和成本升高。
 5. **KL 强度**：`kl_penalty_coef` 太小靠拢慢，太大单 token advantage 过强不稳定，先保持 `1.0`。
 
+## 本地训练记录（RTX 5080）
+
+PyTRIO 余额不足（`billing_insufficient_balance`），改用本地 RTX 5080 跑通 General OPD 最小训练。脚本在 lab 仓库 `experiments/local-opd/train.py`（本地保留，不入库），指标不依赖 SwanLab：每步写 CSV，训练结束保存 LoRA 权重。
+
+本地与远端版的差异：
+
+| 环节 | 远端（general-opd） | 本地（local-opd） |
+| --- | --- | --- |
+| 数据 | ModelScope DeepMath-103K（SDK） | ModelScope parquet URL 下载 + datasets 本地读取 |
+| student 采样 | `sample_async()` 远端 | `model.generate()` 本地 |
+| teacher | `Qwen/Qwen3.8-27B` 远端 `compute_logprobs_async` | 同一 base model 冻结（本地最小闭环），`forward` 算 logprob |
+| loss + 更新 | `forward_backward_async()` + `optim_step_async()` | 手写 importance_sampling loss + `backward()` + AdamW |
+| 指标记录 | SwanLab | 自建 `run/metrics.csv` |
+
+2-step 训练输出（`--steps 2 --batch-size 1 --group-size 2 --max-tokens 128 --sample-size 8`）：
+
+```text
+Loaded 8 DeepMath prompts
+
+=== Step 1/2 ===
+  datums 2 | completion mean 128.0 | reverse_kl 24.3336 | loss 6234.9141 | tokens/s 7.9 | (32.3s)
+
+=== Step 2/2 ===
+  datums 2 | completion mean 128.0 | reverse_kl 21.6845 | loss 5524.1841 | tokens/s 4.6 | (55.9s)
+
+Saved LoRA weights to experiments/local-opd/lora-weights
+Saved metrics to experiments/local-opd/run/metrics.csv
+```
+
+![本地 General OPD 训练曲线（RTX 5080）](images/local-opd-training.png)
+
+指标记录（`run/metrics.csv`）：
+
+| Step | datums | completion mean | reverse_kl_mean | reverse_kl_std | loss | train_tokens | 耗时 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 2 | 128.0 | 24.334 | 5.030 | 6234.91 | 256 | 32.3s |
+| 2 | 2 | 128.0 | 21.684 | 5.051 | 5524.18 | 256 | 55.9s |
+
+观察：
+
+- reverse_kl 从 24.33 降到 21.68，loss 从 6234.91 降到 5524.18，说明 student 在向 teacher 分布靠拢，OPD 链路（采样→teacher 打分→reverse KL→importance_sampling 更新）完整跑通。
+- 2 步太短看不出能力提升，目的是验证本地 OPD 链路可用；本地 teacher 用的是同一 base model（自我蒸馏最小闭环），云端版才用 Qwen3.8-27B。
+- 显存约 15GB，5080 16GB 刚好够；每步约 32-56s（含采样 + teacher 前向 + 训练更新）。
+
+本地踩坑（远端版不会遇到）：
+
+- **transformers 5.x kernels 远程 trust 校验拦截**：Qwen3.5 线性注意力默认走 Hub kernels（`kernels-community/fla`），publisher trust 校验失败直接报错。解决：`USE_HUB_KERNELS=NO` 禁用 Hub kernels，回退到 PyTorch 参考实现（慢但可用）。
+- **ModelScope SDK 与本地 datasets 版本不兼容**：`MsDataset.load` 报 `verification_mode` 参数错误。解决：照搬 `01-demo-sync.py` 的 URL 下载 parquet 方式，绕开 SDK。
+- **teacher logprob 右移对齐**：completion 第 1 个 token 由最后一个 prompt 位置预测，teacher 取 logprob 时要从 `len(prompt_ids)-1` 开始切到 `len(all_ids)-1`，不能直接切 `len(prompt_ids):`。
+
 ## 总结
 
 通用 OPD 最小流程五步：
