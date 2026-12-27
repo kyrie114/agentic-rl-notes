@@ -15,6 +15,7 @@ Agentic-RL 学习打卡记录：从零开始复现前沿 LLM 强化学习算法�
 | Task 5 | [General OPD：训练实战与对比分析](Task05.md) | experiments/local-opd/train.py（本地 RTX 5080） | ✅ 已完成 |
 | Task 6 | [Medical OPD：增强医疗能力保住通用能力](Task06.md) | experiments/medical-opd/ | ✅ 已完成 |
 | Task 7 | [Search-R1：边推理边搜索](Task07.md) | experiments/search-r1/ | ✅ 已完成 |
+| Task 8 | [学习复盘与总结](Task08.md) | — | ✅ 已完成 |
 
 ## 仓库结构
 
